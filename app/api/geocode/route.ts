@@ -1,7 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const API_KEY = process.env.HERE_API_KEY;
+// Photon is a free, keyless search-as-you-type API based on OpenStreetMap.
+// Its terms ask for fair use, hence the caching and the debounce in the form.
+const PHOTON_URL = "https://photon.komoot.io/api/";
+const ONE_DAY = 60 * 60 * 24;
+const MAX_RESULTS = 6;
+
+interface PhotonFeature {
+  properties: { name?: string; state?: string; country?: string };
+}
 
 export async function GET(request: Request) {
   const { userId } = await auth();
@@ -9,8 +17,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q");
+  const query = new URL(request.url).searchParams
+    .get("q")
+    ?.trim()
+    .toLowerCase()
+    .slice(0, 100);
 
   if (!query) {
     return NextResponse.json(
@@ -19,22 +30,37 @@ export async function GET(request: Request) {
     );
   }
 
-  const url = `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(
-    query
-  )}&apiKey=${API_KEY}`;
+  const params = new URLSearchParams({ q: query, lang: "en", limit: "10" });
+  for (const layer of ["city", "state", "country"]) {
+    params.append("layer", layer);
+  }
 
   try {
-    const response = await fetch(url);
+    const response = await fetch(`${PHOTON_URL}?${params}`, {
+      next: { revalidate: ONE_DAY },
+      signal: AbortSignal.timeout(5000),
+    });
     if (!response.ok) {
-      throw new Error(`HERE API responded with status ${response.status}`);
+      throw new Error(`Photon responded with status ${response.status}`);
     }
-    const data = await response.json();
-    return NextResponse.json(data);
+    const data: { features: PhotonFeature[] } = await response.json();
+
+    // "Japan, Japan" and "New York, New York" become one part, and places that
+    // end up with the same label are only listed once.
+    const titles = data.features
+      .filter(({ properties }) => properties.name)
+      .map(({ properties: { name, state, country } }) =>
+        [...new Set([name, state, country].filter(Boolean))].join(", ")
+      );
+
+    return NextResponse.json({
+      items: [...new Set(titles)].slice(0, MAX_RESULTS),
+    });
   } catch (error) {
-    console.error("Error fetching geocode data:", error);
+    console.error("Error fetching place suggestions:", error);
     return NextResponse.json(
-      { error: "Failed to fetch geocode data" },
-      { status: 500 }
+      { error: "Failed to fetch place suggestions" },
+      { status: 502 }
     );
   }
 }
