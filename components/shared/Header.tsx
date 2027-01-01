@@ -4,7 +4,6 @@ import React from "react";
 import { Button } from "../ui/button";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
 import UserMenu from "./UserMenu";
-import { auth } from "@clerk/nextjs/server";
 import { getCurrentUser } from "@/lib/actions/user.actions";
 
 const Header = async () => {
@@ -27,7 +26,7 @@ const Header = async () => {
           </SignedOut>
           <SignedIn>
             <div className="flex items-center gap-4">
-              <h3>{currentUser?.credit} Credit</h3>
+              <h3>{currentUser?.credit ?? 0} Credit</h3>
               <UserMenu />
             </div>
           </SignedIn>

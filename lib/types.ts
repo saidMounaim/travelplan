@@ -18,17 +18,25 @@ export interface Days {
   activities: Activities[];
 }
 
-export interface TripData {
+export interface GeneratedTrip {
   name: string;
   budget: string;
-  userId: string;
   days: Days[];
   hotels: Hotels[];
 }
 
-export interface addTripProps {
+// Longer trips may not fit in the AI reply (see max_completion_tokens).
+export const MAX_TRIP_DAYS = 10;
+export const BUDGET_OPTIONS = ["Cheap", "Moderate", "Luxury"];
+export const TRAVEL_WITH_OPTIONS = ["Just me", "A couple", "Family", "Friends"];
+
+export interface CreateTripInput {
   destination: string;
   totalDays: number;
   budget: string;
   travelWith: string;
 }
+
+export type CreateTripResult =
+  | { tripId: string; error?: undefined }
+  | { error: string; tripId?: undefined };

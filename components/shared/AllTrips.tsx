@@ -1,13 +1,13 @@
-import { TripData } from "@/lib/types";
+import { Trip } from "@prisma/client";
 import Link from "next/link";
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import DeleteTripButton from "./DeleteTripButton";
 
-const AllTrips = ({ trips, userId }: { trips: TripData[]; userId: string }) => {
+const AllTrips = ({ trips }: { trips: Trip[] }) => {
   return (
     <>
-      {trips?.map((trip: any) => (
+      {trips.map((trip) => (
         <Link href={`/trip/${trip.id}`} className="h-full" key={trip.id}>
           <Card>
             <CardHeader>
@@ -17,7 +17,7 @@ const AllTrips = ({ trips, userId }: { trips: TripData[]; userId: string }) => {
             </CardHeader>
             <CardContent className="flex flex-wrap justify-between items-center gap-3">
               <p className="text-sm text-gray-600 mb-2">{trip.budget}</p>
-              <DeleteTripButton userId={userId!} tripId={trip.id} />
+              <DeleteTripButton tripId={trip.id} />
             </CardContent>
           </Card>
         </Link>

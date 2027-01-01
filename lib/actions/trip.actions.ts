@@ -1,21 +1,41 @@
 "use server";
 
-import prisma from "../prisma";
-import { addTripProps, TripData } from "../types";
+import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { OpenAI } from "openai";
+import { OpenAI, RateLimitError } from "openai";
+import prisma from "../prisma";
+import { parseTrip } from "../parse-trip";
+import {
+  BUDGET_OPTIONS,
+  CreateTripInput,
+  CreateTripResult,
+  MAX_TRIP_DAYS,
+  TRAVEL_WITH_OPTIONS,
+} from "../types";
+import { refundCredit, spendCredit } from "./user.actions";
 
-export async function addTrip({
+async function generateTrip({
   destination,
   totalDays,
   budget,
   travelWith,
-}: addTripProps) {
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
+}: CreateTripInput) {
+  // Checked here because the SDK would otherwise fall back to OPENAI_API_KEY.
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY is not set");
+  }
+
+  // Groq's API is OpenAI-compatible, so the OpenAI SDK works with it.
+  const groq = new OpenAI({
+    apiKey,
+    baseURL: "https://api.groq.com/openai/v1",
+    // Fail before the page's maxDuration, so the credit can still be refunded.
+    timeout: 45_000,
+    maxRetries: 0,
   });
 
-const prompt = `Generate a ${totalDays}-day travel itinerary for a ${budget} budget trip in ${destination}. This trip is for ${travelWith}, including top attractions, their timings, image URLs, and nearby dining options. Also include hotel recommendations with details such as hotel name, address, price, and image URL. Present the itinerary in JSON format as shown below:
+  const prompt = `Generate a ${totalDays}-day travel itinerary for a ${budget} budget trip in ${destination}. This trip is for ${travelWith}, including top attractions, their timings, image URLs, and nearby dining options. Also include hotel recommendations with details such as hotel name, address, price, and image URL. Include 3 to 4 activities per day and keep each description to one short sentence. Present the itinerary in JSON format as shown below:
   {
     "trip_name": "",
     "budget": "",
@@ -44,126 +64,147 @@ const prompt = `Generate a ${totalDays}-day travel itinerary for a ${budget} bud
     ]
   }`;
 
-  try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
-      messages: [
-        { role: "system", content: "You are a travel assistant." },
-        { role: "user", content: prompt },
-      ],
-    });
+  const completion = await groq.chat.completions.create({
+    model: "openai/gpt-oss-120b",
+    response_format: { type: "json_object" },
+    reasoning_effort: "low",
+    // Groq's default is too low for a full itinerary, and its free plan allows
+    // 8,000 tokens per minute including the prompt.
+    max_completion_tokens: 7000,
+    messages: [
+      { role: "system", content: "You are a travel assistant." },
+      { role: "user", content: prompt },
+    ],
+  });
 
-    const text = completion.choices[0].message?.content;
-
-    if (!text) {
-      throw new Error("No response from OpenAI");
-    }
-
-    const jsonMatch = text.match(/```json([\s\S]*?)```/);
-    if (jsonMatch) {
-      return JSON.parse(jsonMatch[1]);
-    }
-
-    const cleanedText = text.replace(/```json|```/g, "").trim();
-    return JSON.parse(cleanedText);
-  } catch (error) {
-    console.error("Error generating trip:", error);
+  const text = completion.choices[0]?.message?.content;
+  if (!text) {
+    throw new Error("No response from the AI model");
   }
+
+  return parseTrip(text, budget);
 }
 
-export async function saveTrip(tripData: TripData) {
+function isValidInput(input: CreateTripInput) {
+  return (
+    typeof input?.destination === "string" &&
+    input.destination.trim().length > 0 &&
+    input.destination.length <= 200 &&
+    Number.isInteger(input.totalDays) &&
+    input.totalDays >= 1 &&
+    input.totalDays <= MAX_TRIP_DAYS &&
+    BUDGET_OPTIONS.includes(input.budget) &&
+    TRAVEL_WITH_OPTIONS.includes(input.travelWith)
+  );
+}
+
+export async function createTrip(
+  input: CreateTripInput
+): Promise<CreateTripResult> {
+  const { userId } = await auth();
+  if (!userId) {
+    return { error: "You must be signed in to create a trip." };
+  }
+
+  if (!isValidInput(input)) {
+    return { error: "Please fill in all fields correctly before submitting." };
+  }
+
+  let creditSpent = false;
   try {
-    const trip = await prisma.trip.create({
+    // Spend the credit before calling the AI so parallel requests can't
+    // generate more trips than the user has credits for.
+    creditSpent = await spendCredit(userId);
+    if (!creditSpent) {
+      return { error: "You are out of credit." };
+    }
+
+    const { days, hotels, ...trip } = await generateTrip(input);
+    const { id } = await prisma.trip.create({
       data: {
-        name: tripData.name,
-        budget: tripData.budget,
-        userId: tripData.userId,
+        ...trip,
+        userId,
         days: {
-          create: tripData.days.map((day) => ({
-            title: day.title,
-            activities: {
-              create: day.activities.map((activity) => ({
-                time: activity.time,
-                activity: activity.activity,
-                image: activity.image,
-                description: activity.description,
-                duration: activity.duration,
-              })),
-            },
+          create: days.map(({ title, activities }) => ({
+            title,
+            activities: { create: activities },
           })),
         },
-        hotels: {
-          create: tripData.hotels.map((hotel) => ({
-            name: hotel.name,
-            address: hotel.address,
-            price: hotel.price,
-            image: hotel.image,
-          })),
-        },
+        hotels: { create: hotels },
       },
     });
 
-    return trip;
+    return { tripId: id };
   } catch (error) {
-    console.error("Error saving trip to database:", error);
+    console.error("Error creating trip:", error);
+    if (creditSpent) {
+      await refundCredit(userId);
+    }
+    if (error instanceof RateLimitError) {
+      return { error: "Too many trips are being planned. Try again shortly." };
+    }
+    return { error: "We couldn't create your trip. Please try again." };
   }
 }
 
-export async function getTripById(userId: string, tripId: string) {
+export async function getTripById(tripId: string) {
+  const { userId } = await auth();
+  if (!userId) {
+    return null;
+  }
+
   try {
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    if (!user) {
-      return;
-    }
-    const trip = await prisma.trip.findFirst({
-      where: { userId: user.clerkId, id: tripId },
+    return await prisma.trip.findFirst({
+      where: { userId, id: tripId },
       include: {
         hotels: true,
+        // cuids are generated in increasing order, so this keeps the itinerary
+        // in the order it was created.
         days: {
+          orderBy: { id: "asc" },
           include: {
-            activities: true,
+            activities: { orderBy: { id: "asc" } },
           },
         },
       },
     });
-    return trip;
   } catch (error) {
     console.error("Error fetching trip:", error);
+    return null;
   }
 }
 
-export async function getAllTripByUserId(userId: string) {
+export async function getMyTrips() {
+  const { userId } = await auth();
+  if (!userId) {
+    return [];
+  }
+
   try {
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    if (!user) {
-      return;
-    }
-    const trips = await prisma.trip.findMany({
-      where: { userId: user.clerkId },
-      include: {
-        hotels: true,
-        days: {
-          include: {
-            activities: true,
-          },
-        },
-      },
+    return await prisma.trip.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
     });
-    return trips;
   } catch (error) {
     console.error("Error fetching trips:", error);
+    return [];
   }
 }
 
-export async function deleteTripByUserId(userId: string, tripId: string) {
+export async function deleteTrip(tripId: string): Promise<boolean> {
+  const { userId } = await auth();
+  if (!userId || typeof tripId !== "string") {
+    return false;
+  }
+
   try {
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    if (!user) {
-      return;
-    }
-    await prisma.trip.delete({ where: { id: tripId } });
+    const { count } = await prisma.trip.deleteMany({
+      where: { id: tripId, userId },
+    });
     revalidatePath("/my-trip");
+    return count > 0;
   } catch (error) {
-    console.error("Error fetching trips:", error);
+    console.error("Error deleting trip:", error);
+    return false;
   }
 }

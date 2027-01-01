@@ -2,20 +2,22 @@
 
 import React from "react";
 import { Button } from "../ui/button";
-import { deleteTripByUserId } from "@/lib/actions/trip.actions";
+import { deleteTrip } from "@/lib/actions/trip.actions";
 import { toast } from "sonner";
 
 interface DeleteTripButtonProps {
-  userId: string;
   tripId: string;
 }
 
-const DeleteTripButton = ({ userId, tripId }: DeleteTripButtonProps) => {
+const DeleteTripButton = ({ tripId }: DeleteTripButtonProps) => {
   const handleDeleteTrip = async (e: any) => {
     e.preventDefault();
-    if (confirm("Are your sure?")) {
-      await deleteTripByUserId(userId, tripId);
-      toast.success("Your trip was successfully deleted.");
+    if (confirm("Are you sure?")) {
+      if (await deleteTrip(tripId)) {
+        toast.success("Your trip was successfully deleted.");
+      } else {
+        toast.error("We couldn't delete your trip. Please try again.");
+      }
     }
   };
 

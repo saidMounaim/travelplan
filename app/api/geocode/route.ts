@@ -1,8 +1,14 @@
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 const API_KEY = process.env.HERE_API_KEY;
 
 export async function GET(request: Request) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q");
 
@@ -19,6 +25,9 @@ export async function GET(request: Request) {
 
   try {
     const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HERE API responded with status ${response.status}`);
+    }
     const data = await response.json();
     return NextResponse.json(data);
   } catch (error) {

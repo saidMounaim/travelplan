@@ -7,20 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DollarSign, User, Users, Home, Briefcase } from "lucide-react";
 import CityAutocomplete from "../CityAutocomplete";
-import { addTrip, saveTrip } from "@/lib/actions/trip.actions";
+import { createTrip } from "@/lib/actions/trip.actions";
 import { toast } from "sonner";
-import { useAuth } from "@clerk/nextjs";
-import { Activities, Days, Hotels } from "@/lib/types";
+import { BUDGET_OPTIONS, MAX_TRIP_DAYS } from "@/lib/types";
 import { useRouter } from "next/navigation";
-import { updateCredit } from "@/lib/actions/user.actions";
 
 const CreateTripForm = () => {
-  const { userId } = useAuth();
-
   const [destination, setDestination] = useState("");
   const [budget, setBudget] = useState("");
   const [travelWith, setTravelWith] = useState("");
-  const [totalDays, setTotalDays] = useState(0);
+  const [totalDays, setTotalDays] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -29,52 +25,28 @@ const CreateTripForm = () => {
     setLoading(true);
 
     try {
-      if (!destination || !budget || !travelWith || totalDays <= 0) {
+      if (!destination || !budget || !travelWith || !totalDays) {
         toast.error("Please fill in all fields correctly before submitting.");
         return;
       }
 
-      let trip = await addTrip({
+      const { tripId, error } = await createTrip({
         destination,
         totalDays,
         budget,
         travelWith,
       });
 
-      if (trip?.trip_name) {
-        const tripToSave = {
-          name: trip.trip_name,
-          budget: trip.budget,
-          userId: userId!,
-          days: trip.days.map((day: Days) => ({
-            title: day.title,
-            activities: day.activities.map((attraction: Activities) => ({
-              time: attraction.time,
-              activity: attraction.activity,
-              image: attraction.image,
-              description: attraction.description || "",
-              duration: attraction.duration,
-            })),
-          })),
-          hotels: trip.hotels.map((hotel: Hotels) => ({
-            name: hotel.name,
-            address: hotel.address,
-            price: hotel.price.toString(),
-            image: hotel.image,
-          })),
-        };
-
-        trip = await saveTrip(tripToSave);
-        await updateCredit(userId!);
-        toast.success("Trip added successfully!");
-        router.push(`/trip/${trip.id}`);
+      if (!tripId) {
+        toast.error(error);
+        return;
       }
-    } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? `Failed to submit form: ${error.message}`
-          : "An unexpected error occurred. Please try again later."
-      );
+
+      toast.success("Trip added successfully!");
+      router.push(`/trip/${tripId}`);
+      router.refresh(); // update the credit count in the header
+    } catch {
+      toast.error("An unexpected error occurred. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -93,15 +65,18 @@ const CreateTripForm = () => {
           type="number"
           placeholder="Number of days"
           min="1"
+          max={MAX_TRIP_DAYS}
           className="border-orange-200 focus:ring-orange-500"
           value={totalDays}
-          onChange={(e) => setTotalDays(Number(e.target.value))}
+          onChange={(e) =>
+            setTotalDays(e.target.value === "" ? "" : Number(e.target.value))
+          }
         />
       </div>
       <div className="space-y-2">
         <Label>What is your budget?</Label>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {["Cheap", "Moderate", "Luxury"].map((option) => (
+          {BUDGET_OPTIONS.map((option) => (
             <Card
               key={option}
               className={`cursor-pointer transition-colors ${

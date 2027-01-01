@@ -16,13 +16,15 @@ const HotelCard = ({ hotel }: { hotel: Hotels }) => {
         <CardDescription>{hotel.price}</CardDescription>
       </CardHeader>
       <CardContent>
-        <img
-          src={hotel.image}
-          alt={hotel.name}
-          width={400}
-          height={200}
-          className="rounded-md mb-4 object-cover w-full"
-        />
+        {hotel.image && (
+          <img
+            src={hotel.image}
+            alt={hotel.name}
+            width={400}
+            height={200}
+            className="rounded-md mb-4 object-cover w-full"
+          />
+        )}
         <p className="text-sm text-gray-600 mb-2">{hotel.address}</p>
       </CardContent>
     </Card>

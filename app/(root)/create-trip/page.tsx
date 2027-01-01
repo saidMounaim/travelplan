@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   title: "AI Travel Planner | Create Trip",
 };
 
+// Also applies to the createTrip server action: generating a trip can take longer
+// than the host's default limit.
+export const maxDuration = 60;
+
 const CreateTripPage = async () => {
   const currentUser = await getCurrentUser();
   return (

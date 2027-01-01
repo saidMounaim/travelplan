@@ -3,7 +3,6 @@ import Itinerary from "@/components/shared/Itinerary";
 import SkeletonCard from "@/components/shared/SkeletonCard";
 import { getTripById } from "@/lib/actions/trip.actions";
 import { Days, Hotels } from "@/lib/types";
-import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import React, { Suspense } from "react";
 
@@ -16,21 +15,19 @@ interface pageParams {
 export async function generateMetadata({
   params,
 }: pageParams): Promise<Metadata> {
-  const { userId } = await auth();
   const id = (await params).id;
 
-  const tripData = await getTripById(userId!, id);
+  const tripData = await getTripById(id);
 
   return {
-    title: `AI Travel Planner | ${tripData?.name}`,
+    title: `AI Travel Planner | ${tripData?.name ?? "Trip not found"}`,
   };
 }
 
 const TripDetailsPage = async ({ params }: pageParams) => {
-  const { userId } = await auth();
   const id = (await params).id;
 
-  const tripData = await getTripById(userId!, id);
+  const tripData = await getTripById(id);
 
   if (!tripData) {
     notFound();
