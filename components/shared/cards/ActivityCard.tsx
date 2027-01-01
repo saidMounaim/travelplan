@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import UnsplashImage from "../UnsplashImage";
 import { Activities } from "@/lib/types";
 
 const ActivityCard = ({ activity }: { activity: Activities }) => {
@@ -17,15 +18,7 @@ const ActivityCard = ({ activity }: { activity: Activities }) => {
         <CardDescription>{activity.duration}</CardDescription>
       </CardHeader>
       <CardContent>
-        {activity.image && (
-          <img
-            src={activity.image}
-            alt={activity.activity}
-            width={400}
-            height={200}
-            className="rounded-md mb-4 object-cover w-full"
-          />
-        )}
+        <UnsplashImage image={activity.image} alt={activity.activity} />
         <p className="text-sm text-gray-600 mb-2">{activity.description}</p>
       </CardContent>
     </Card>

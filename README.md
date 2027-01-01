@@ -24,6 +24,7 @@ WEBHOOK_SECRET=
 DATABASE_URL=
 HERE_API_KEY=
 GROQ_API_KEY=
+UNSPLASH_ACCESS_KEY=
 ```
 
 ## Built With
@@ -33,6 +34,7 @@ GROQ_API_KEY=
 - [TypeScript](https://www.typescriptlang.org/)
 - [Shadcn/ui](https://ui.shadcn.com/)
 - [Groq](https://console.groq.com/docs/overview)
+- [Unsplash](https://unsplash.com/developers)
 - [Clerk](https://clerk.com/)
 
 ## Contribution

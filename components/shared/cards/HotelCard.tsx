@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import UnsplashImage from "../UnsplashImage";
 import { Hotels } from "@/lib/types";
 import React from "react";
 
@@ -16,15 +17,11 @@ const HotelCard = ({ hotel }: { hotel: Hotels }) => {
         <CardDescription>{hotel.price}</CardDescription>
       </CardHeader>
       <CardContent>
-        {hotel.image && (
-          <img
-            src={hotel.image}
-            alt={hotel.name}
-            width={400}
-            height={200}
-            className="rounded-md mb-4 object-cover w-full"
-          />
-        )}
+        <UnsplashImage
+          image={hotel.image}
+          alt="Example hotel room"
+          label="Example photo"
+        />
         <p className="text-sm text-gray-600 mb-2">{hotel.address}</p>
       </CardContent>
     </Card>

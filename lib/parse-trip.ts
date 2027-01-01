@@ -26,7 +26,7 @@ export function parseTrip(reply: string, budget: string): GeneratedTrip {
     activities: list(day.activities).map((activity) => ({
       time: text(activity.time),
       activity: text(activity.activity),
-      image: text(activity.image),
+      photoSearch: text(activity.photo_search).trim(),
       description: text(activity.description),
       duration: text(activity.duration),
     })),
@@ -44,7 +44,6 @@ export function parseTrip(reply: string, budget: string): GeneratedTrip {
       name: text(hotel.name),
       address: text(hotel.address),
       price: text(hotel.price),
-      image: text(hotel.image),
     })),
   };
 }

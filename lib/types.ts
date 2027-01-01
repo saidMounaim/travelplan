@@ -18,11 +18,15 @@ export interface Days {
   activities: Activities[];
 }
 
+/** A trip from the AI, before photos are added. */
 export interface GeneratedTrip {
   name: string;
   budget: string;
-  days: Days[];
-  hotels: Hotels[];
+  days: {
+    title: string;
+    activities: (Omit<Activities, "image"> & { photoSearch: string })[];
+  }[];
+  hotels: Omit<Hotels, "image">[];
 }
 
 // Longer trips may not fit in the AI reply (see max_completion_tokens).

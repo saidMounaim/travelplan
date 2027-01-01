@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { OpenAI, RateLimitError } from "openai";
 import prisma from "../prisma";
 import { parseTrip } from "../parse-trip";
@@ -12,6 +13,7 @@ import {
   MAX_TRIP_DAYS,
   TRAVEL_WITH_OPTIONS,
 } from "../types";
+import { addPhotos, reportPhotosUsed } from "../unsplash";
 import { refundCredit, spendCredit } from "./user.actions";
 
 async function generateTrip({
@@ -35,7 +37,7 @@ async function generateTrip({
     maxRetries: 0,
   });
 
-  const prompt = `Generate a ${totalDays}-day travel itinerary for a ${budget} budget trip in ${destination}. This trip is for ${travelWith}, including top attractions, their timings, image URLs, and nearby dining options. Also include hotel recommendations with details such as hotel name, address, price, and image URL. Include 3 to 4 activities per day and keep each description to one short sentence. Present the itinerary in JSON format as shown below:
+  const prompt = `Generate a ${totalDays}-day travel itinerary for a ${budget} budget trip in ${destination}. This trip is for ${travelWith}, including top attractions, their timings, and nearby dining options. Also include hotel recommendations with details such as hotel name, address, and price. Include 3 to 4 activities per day and keep each description to one short sentence. In "photo_search", put the name of the landmark or place followed by its city, for example "Colosseum Rome", or leave it empty for restaurants and activities without a well-known place. Present the itinerary in JSON format as shown below:
   {
     "trip_name": "",
     "budget": "",
@@ -47,7 +49,7 @@ async function generateTrip({
           {
             "time": "",
             "activity": "",
-            "image": "",
+            "photo_search": "",
             "description": "",
             "duration": ""
           }
@@ -58,8 +60,7 @@ async function generateTrip({
       {
         "name": "",
         "address": "",
-        "price": "",
-        "image": ""
+        "price": ""
       }
     ]
   }`;
@@ -119,10 +120,12 @@ export async function createTrip(
       return { error: "You are out of credit." };
     }
 
-    const { days, hotels, ...trip } = await generateTrip(input);
+    const trip = await generateTrip(input);
+    const { days, hotels, usedPhotos } = await addPhotos(trip);
     const { id } = await prisma.trip.create({
       data: {
-        ...trip,
+        name: trip.name,
+        budget: trip.budget,
         userId,
         days: {
           create: days.map(({ title, activities }) => ({
@@ -133,6 +136,8 @@ export async function createTrip(
         hotels: { create: hotels },
       },
     });
+
+    after(() => reportPhotosUsed(usedPhotos));
 
     return { tripId: id };
   } catch (error) {
