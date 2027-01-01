@@ -2,15 +2,62 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DollarSign, User, Users, Home, Briefcase } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import CityAutocomplete from "../CityAutocomplete";
 import { createTrip } from "@/lib/actions/trip.actions";
 import { toast } from "sonner";
-import { BUDGET_OPTIONS, MAX_TRIP_DAYS } from "@/lib/types";
+import {
+  BUDGET_OPTIONS,
+  MAX_TRIP_DAYS,
+  TRAVEL_WITH_OPTIONS,
+} from "@/lib/types";
 import { useRouter } from "next/navigation";
+
+const row =
+  "grid gap-4 border-t border-foreground py-8 md:grid-cols-[1fr_1.6fr] md:items-center md:gap-10";
+const question =
+  "font-wide text-xl font-bold leading-tight tracking-tight md:text-2xl";
+
+interface OptionGroupProps {
+  name: string;
+  legend: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const OptionGroup = ({
+  name,
+  legend,
+  options,
+  value,
+  onChange,
+}: OptionGroupProps) => (
+  <div role="radiogroup" aria-labelledby={`${name}-legend`} className={row}>
+    <p id={`${name}-legend`} className={question}>
+      {legend}
+    </p>
+    <div className="flex flex-wrap gap-3">
+      {options.map((option) => (
+        <label key={option} className="cursor-pointer">
+          <input
+            type="radio"
+            name={name}
+            value={option}
+            checked={value === option}
+            onChange={() => onChange(option)}
+            className="peer sr-only"
+          />
+          <span className="flex h-14 items-center rounded-full border border-input bg-card px-6 text-lg font-medium transition-colors hover:border-primary hover:text-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background">
+            {option}
+          </span>
+        </label>
+      ))}
+    </div>
+  </div>
+);
 
 const CreateTripForm = () => {
   const [destination, setDestination] = useState("");
@@ -53,99 +100,58 @@ const CreateTripForm = () => {
   };
 
   return (
-    <form onSubmit={handleAddTrip} className="space-y-8">
-      <div className="space-y-2">
-        <Label htmlFor="destination">Where do you want to go?</Label>
+    <form onSubmit={handleAddTrip}>
+      <div className={row}>
+        <Label htmlFor="destination" className={question}>
+          Where do you want to go?
+        </Label>
         <CityAutocomplete query={destination} setQuery={setDestination} />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="days">How many days?</Label>
+      <div className={row}>
+        <Label htmlFor="days" className={question}>
+          How many days?
+        </Label>
         <Input
           id="days"
           type="number"
-          placeholder="Number of days"
+          placeholder={`1 to ${MAX_TRIP_DAYS}`}
           min="1"
           max={MAX_TRIP_DAYS}
-          className="border-orange-200 focus:ring-orange-500"
+          className="max-w-40"
           value={totalDays}
           onChange={(e) =>
             setTotalDays(e.target.value === "" ? "" : Number(e.target.value))
           }
         />
       </div>
-      <div className="space-y-2">
-        <Label>What is your budget?</Label>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {BUDGET_OPTIONS.map((option) => (
-            <Card
-              key={option}
-              className={`cursor-pointer transition-colors ${
-                budget === option
-                  ? "border-orange-500 bg-orange-50"
-                  : "border-orange-200 hover:border-orange-300"
-              }`}
-              onClick={() => setBudget(option)}
-            >
-              <CardContent className="flex items-center justify-center p-6">
-                <div className="text-center">
-                  {option === "Cheap" && (
-                    <DollarSign className="h-8 w-8 text-orange-500 mx-auto mb-2" />
-                  )}
-                  {option === "Moderate" && (
-                    <div className="flex justify-center mb-2">
-                      <DollarSign className="h-8 w-8 text-orange-500" />
-                      <DollarSign className="h-8 w-8 text-orange-500" />
-                    </div>
-                  )}
-                  {option === "Luxury" && (
-                    <div className="flex justify-center mb-2">
-                      <DollarSign className="h-8 w-8 text-orange-500" />
-                      <DollarSign className="h-8 w-8 text-orange-500" />
-                      <DollarSign className="h-8 w-8 text-orange-500" />
-                    </div>
-                  )}
-                  <span className="font-medium">{option}</span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <OptionGroup
+        name="budget"
+        legend="What is your budget?"
+        options={BUDGET_OPTIONS}
+        value={budget}
+        onChange={setBudget}
+      />
+      <OptionGroup
+        name="travelWith"
+        legend="Who is coming?"
+        options={TRAVEL_WITH_OPTIONS}
+        value={travelWith}
+        onChange={setTravelWith}
+      />
+      <div className="flex flex-col items-start gap-4 border-t border-foreground pt-8 md:flex-row md:items-center md:justify-end md:gap-8">
+        <p role="status" className="text-muted-foreground">
+          {loading && "This can take up to a minute. Keep this page open."}
+        </p>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full md:w-auto"
+          disabled={loading}
+        >
+          {loading && <Loader2 className="animate-spin" />}
+          {loading ? "Planning your trip" : "Plan my trip"}
+        </Button>
       </div>
-      <div className="space-y-2">
-        <Label>Who do you plan on traveling with on your next adventure?</Label>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: "Just me", icon: User },
-            { label: "A couple", icon: Users },
-            { label: "Family", icon: Home },
-            { label: "Friends", icon: Briefcase },
-          ].map(({ label, icon: Icon }) => (
-            <Card
-              key={label}
-              className={`cursor-pointer transition-colors ${
-                travelWith === label
-                  ? "border-orange-500 bg-orange-50"
-                  : "border-orange-200 hover:border-orange-300"
-              }`}
-              onClick={() => setTravelWith(label)}
-            >
-              <CardContent className="flex items-center justify-center p-6">
-                <div className="text-center">
-                  <Icon className="h-8 w-8 text-orange-500 mx-auto mb-2" />
-                  <span className="font-medium">{label}</span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-      <Button
-        type="submit"
-        className="w-full bg-orange-500 text-white hover:bg-orange-600"
-        disabled={loading}
-      >
-        {loading ? "Planning Your Adventure..." : "Plan My Trip"}
-      </Button>
     </form>
   );
 };

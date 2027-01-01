@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 
-const roboto = Roboto({
-  weight: ["400", "500", "700"],
-  style: ["normal"],
-  subsets: ["latin"],
+const archivo = Archivo({
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "AI Travel Planner",
   description:
-    "A modern travel planner using Next.js 15, TailwindCSS, Prisma, and Clerk",
+    "Say where, how long, your budget and who is coming. Get a day-by-day itinerary with hotels.",
 };
 
 export default function AppLayout({
@@ -23,27 +23,20 @@ export default function AppLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider dynamic>
+    <ClerkProvider
+      dynamic
+      appearance={{
+        variables: {
+          colorPrimary: "#1730cf",
+          fontFamily: "inherit",
+          borderRadius: "0.75rem",
+        },
+      }}
+    >
       <html lang="en">
-        <body className={`${roboto.className} antialiased`}>
+        <body className={`${archivo.variable} font-sans antialiased`}>
           {children}
-          <Toaster
-            toastOptions={{
-              classNames: {
-                error: "bg-red-500",
-                info: "bg-blue-400",
-                success: "bg-green-400",
-                warning: "bg-orange-400",
-                toast: "bg-blue-400",
-                title: "text-white",
-                description: "text-white",
-                actionButton: "bg-zinc-400",
-                cancelButton: "bg-orange-400",
-                closeButton: "bg-lime-400",
-                icon: "text-white",
-              },
-            }}
-          />
+          <Toaster richColors />
         </body>
       </html>
     </ClerkProvider>

@@ -1,0 +1,203 @@
+/* The word opens like a window: hairline, slit, circle, pill. Everything is sized
+   in em from the word itself. The resting styles are the final state, so the page
+   is complete without animation. */
+.hero {
+  --fs: min(25svh, 12.9vw);
+  --open: 2.1s;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100svh - 5rem);
+  overflow: clip;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: fade var(--open) both;
+}
+
+.word {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.07em;
+  font-size: var(--fs);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  animation: gap var(--open) both;
+}
+
+.pill {
+  position: relative;
+  flex: none;
+  width: 3.05em;
+  height: 1.55em;
+  overflow: hidden;
+  border-radius: 99em;
+  background: hsl(var(--primary));
+  letter-spacing: 0;
+  animation: open-wide var(--open) both;
+}
+
+/* Fixed at the pill's final size, so the footage doesn't rescale as it opens. */
+.media {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3.05em;
+  max-width: none;
+  height: 1.55em;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+}
+
+.replay {
+  position: absolute;
+  right: 0.14em;
+  bottom: 50%;
+  transform: translateY(50%);
+  animation: late var(--open) both;
+}
+
+.footer {
+  position: relative;
+  animation: rise var(--open) both;
+}
+
+.rule {
+  animation: draw var(--open) both;
+}
+
+@keyframes open-wide {
+  0% {
+    width: 0.012em;
+    clip-path: inset(50% 0);
+  }
+  14% {
+    width: 0.012em;
+    clip-path: inset(0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  30% {
+    width: 0.16em;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  58% {
+    width: 1.55em;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes gap {
+  0%,
+  14% {
+    gap: 0.03em;
+  }
+}
+
+@keyframes fade {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+
+@keyframes late {
+  0%,
+  80% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  0%,
+  46% {
+    opacity: 0;
+    transform: translateY(40px);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  86%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  0%,
+  40% {
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* Phones: the word stacks and the window opens vertically. */
+@media (max-width: 720px) {
+  .hero {
+    --fs: min(40vw, 17svh);
+    --pill-h: calc((100vw - 40px) / 1.7);
+  }
+
+  .word {
+    flex-direction: column;
+    gap: 0.14em;
+  }
+
+  .pill {
+    width: calc(100vw - 40px);
+    height: var(--pill-h);
+    animation-name: open-tall;
+  }
+
+  .media {
+    width: calc(100vw - 40px);
+    height: var(--pill-h);
+  }
+
+  .replay {
+    right: 16px;
+  }
+
+  @keyframes open-tall {
+    0% {
+      height: 2px;
+      clip-path: inset(0 50%);
+    }
+    14% {
+      height: 2px;
+      clip-path: inset(0);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    30% {
+      height: calc(var(--pill-h) * 0.1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+    }
+    58% {
+      height: calc(var(--pill-h) * 0.55);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    100% {
+      clip-path: inset(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .hero * {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,7 @@
 import CreateTripForm from "@/components/shared/forms/CreateTripForm";
 import { getCurrentUser } from "@/lib/actions/user.actions";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import React from "react";
 
 import { Metadata } from "next";
@@ -15,27 +17,32 @@ export const maxDuration = 60;
 const CreateTripPage = async () => {
   const currentUser = await getCurrentUser();
   return (
-    <div className="flex-1 py-12 px-4 md:px-6">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {currentUser?.credit === 0 ? (
-          <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl text-orange-600">
+    <div className="mx-auto max-w-[90rem] px-5 pb-24 pt-10 md:px-10 md:pt-16">
+      {currentUser?.credit === 0 ? (
+        <>
+          <h1 className="font-wide text-[clamp(2.5rem,6.5vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.04em]">
             You are out of credit.
           </h1>
-        ) : (
-          <>
-            <div className="space-y-2 text-center">
-              <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl text-orange-600">
-                Create Your Trip
-              </h1>
-              <p className="text-gray-500 dark:text-gray-400">
-                Plan your perfect getaway. Fill in the details below and let our
-                AI do the rest.
-              </p>
-            </div>
-            <CreateTripForm />
-          </>
-        )}
-      </div>
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
+            Each new trip uses one credit. The trips you already planned are
+            still here.
+          </p>
+          <Button size="lg" className="mt-8" asChild>
+            <Link href="/my-trip">See my trips</Link>
+          </Button>
+        </>
+      ) : (
+        <>
+          <h1 className="font-wide text-[clamp(2.5rem,6.5vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.04em]">
+            Plan a trip
+          </h1>
+          <p className="mb-12 mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
+            Answer four questions and AI writes the itinerary. Each trip uses one
+            credit.
+          </p>
+          <CreateTripForm />
+        </>
+      )}
     </div>
   );
 };

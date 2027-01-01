@@ -1,19 +1,27 @@
 import React from "react";
 import ActivityCard from "./cards/ActivityCard";
-import { Activities, Days } from "@/lib/types";
+import { Days } from "@/lib/types";
 
 const Itinerary = ({ days }: { days: Days[] }) => {
   return (
     <>
-      {days.map((day: any, index: number) => (
-        <div key={index} className="space-y-4">
-          <h3 className="text-xl font-semibold text-orange-500">
-            Day {index + 1}: {day.title}
-          </h3>
-          {day.activities.map((activity: Activities, actIndex: number) => (
-            <ActivityCard key={actIndex} activity={activity} />
-          ))}
-        </div>
+      {days.map((day, index) => (
+        <section
+          key={index}
+          className="grid gap-x-10 border-t border-foreground py-8 lg:grid-cols-[18rem_1fr]"
+        >
+          <div className="mb-4 self-start lg:sticky lg:top-8 lg:mb-0">
+            <h3 className="font-wide text-2xl font-bold leading-tight tracking-tight">
+              <span className="block text-primary">Day {index + 1}</span>
+              {day.title}
+            </h3>
+          </div>
+          <ol className="divide-y">
+            {day.activities.map((activity, actIndex) => (
+              <ActivityCard key={actIndex} activity={activity} />
+            ))}
+          </ol>
+        </section>
       ))}
     </>
   );

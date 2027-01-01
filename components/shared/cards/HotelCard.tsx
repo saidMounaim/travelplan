@@ -1,30 +1,23 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import UnsplashImage from "../UnsplashImage";
 import { Hotels } from "@/lib/types";
 import React from "react";
 
 const HotelCard = ({ hotel }: { hotel: Hotels }) => {
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold">{hotel.name}</CardTitle>
-        <CardDescription>{hotel.price}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <UnsplashImage
-          image={hotel.image}
-          alt="Example hotel room"
-          label="Example photo"
-        />
-        <p className="text-sm text-gray-600 mb-2">{hotel.address}</p>
-      </CardContent>
-    </Card>
+    <article className="flex flex-col gap-4 rounded-3xl bg-card p-4">
+      <UnsplashImage
+        image={hotel.image}
+        alt="Example hotel room"
+        label="Example photo"
+      />
+      <div className="flex flex-1 flex-col px-2 pb-2">
+        <h3 className="text-xl font-semibold leading-snug">{hotel.name}</h3>
+        <p className="mt-1 leading-relaxed text-muted-foreground">
+          {hotel.address}
+        </p>
+        <p className="mt-auto pt-4 font-semibold">{hotel.price}</p>
+      </div>
+    </article>
   );
 };
 

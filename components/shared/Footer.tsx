@@ -2,18 +2,20 @@ import React from "react";
 
 const Footer = () => {
   return (
-    <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
-      <div className="flex justify-between items-center container mx-auto sm:px-4">
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          © 2024 AI Travel Planner. All rights reserved.
+    <footer className="mx-auto w-full max-w-[90rem] px-5 py-8 md:px-10">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">
+          © {new Date().getFullYear()} AI Travel Planner. All rights reserved.
         </p>
         <a
           href="https://github.com/saidMounaim/travelplan"
           target="_blank"
-          className="text-black-500 hover:text-orange-600 flex items-center"
+          rel="noopener"
+          className="flex items-center text-sm font-medium hover:text-primary"
         >
           <svg
-            className="w-5 h-5 inline mr-1"
+            className="w-5 h-5 inline mr-2"
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             fill="currentColor"
             viewBox="0 0 16 16"

@@ -1,37 +1,43 @@
-import { Plane } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { Button } from "../ui/button";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
 import UserMenu from "./UserMenu";
+import Logo from "./Logo";
 import { getCurrentUser } from "@/lib/actions/user.actions";
+
+const navLink =
+  "hidden rounded-full px-3 py-2 text-sm font-medium hover:text-primary md:block";
 
 const Header = async () => {
   const currentUser = await getCurrentUser();
+  const credit = currentUser?.credit ?? 0;
 
   return (
-    <header className="px-4 lg:px-6 h-14 flex items-center border-b">
-      <div className="flex justify-between items-center container mx-auto sm:px-4">
-        <Link href="/" className="flex items-center justify-center">
-          <Plane className="h-6 w-6 text-orange-500" />
-          <span className="ml-2 text-2xl font-bold text-orange-500">
-            AI Travel Planner
-          </span>
-        </Link>
-        <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
-          <SignedOut>
-            <Button className="bg-orange-600 hover:bg-orange-400" asChild>
-              <Link href="/sign-in">Sign in</Link>
-            </Button>
-          </SignedOut>
-          <SignedIn>
-            <div className="flex items-center gap-4">
-              <h3>{currentUser?.credit ?? 0} Credit</h3>
-              <UserMenu />
-            </div>
-          </SignedIn>
-        </nav>
-      </div>
+    <header className="mx-auto flex w-full max-w-[90rem] h-20 items-center justify-between gap-4 px-5 md:px-10">
+      <Logo />
+      <nav className="flex items-center gap-2">
+        <SignedOut>
+          <Link href="/#how-it-works" className={navLink}>
+            How it works
+          </Link>
+          <Button asChild>
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
+        </SignedOut>
+        <SignedIn>
+          <Link href="/my-trip" className={navLink}>
+            My trips
+          </Link>
+          <Link href="/create-trip" className={navLink}>
+            New trip
+          </Link>
+          <p className="mx-2 whitespace-nowrap rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold text-secondary-foreground">
+            {credit} {credit === 1 ? "credit" : "credits"}
+          </p>
+          <UserMenu />
+        </SignedIn>
+      </nav>
     </header>
   );
 };

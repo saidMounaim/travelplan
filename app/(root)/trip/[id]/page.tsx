@@ -33,37 +33,34 @@ const TripDetailsPage = async ({ params }: pageParams) => {
     notFound();
   }
 
+  const dayCount = tripData.days.length;
+
   return (
-    <main className="flex-1 py-12 px-4 md:px-6">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-orange-600 mb-4">
-          {tripData.name}
-        </h1>
-        <p className="text-lg text-gray-600 mb-8">Budget: {tripData.budget}</p>
+    <div className="mx-auto max-w-[90rem] px-5 pb-24 pt-10 md:px-10 md:pt-16">
+      <h1 className="max-w-5xl font-wide text-[clamp(2.5rem,6.5vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.04em]">
+        {tripData.name}
+      </h1>
+      <p className="mb-16 mt-6 text-lg text-muted-foreground">
+        {dayCount} {dayCount === 1 ? "day" : "days"}, budget: {tripData.budget}
+      </p>
 
-        <section className="mb-12">
-          <h2 className="text-2xl font-semibold text-orange-600 mb-6">
-            Recommended Hotels
-          </h2>
-          <Suspense fallback={<SkeletonCard />}>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <AllHotels hotels={tripData?.hotels as Hotels[]} />
-            </div>
-          </Suspense>
-        </section>
+      <section aria-label="Itinerary" className="mb-20">
+        <Suspense fallback={<SkeletonCard />}>
+          <Itinerary days={tripData.days as Days[]} />
+        </Suspense>
+      </section>
 
-        <section>
-          <h2 className="text-2xl font-semibold text-orange-600 mb-6">
-            Itinerary
-          </h2>
-          <Suspense fallback={<SkeletonCard />}>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <Itinerary days={tripData?.days as Days[]} />
-            </div>
-          </Suspense>
-        </section>
-      </div>
-    </main>
+      <section>
+        <h2 className="font-wide mb-8 text-3xl font-bold tracking-tight md:text-5xl">
+          Where to stay
+        </h2>
+        <Suspense fallback={<SkeletonCard />}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <AllHotels hotels={tripData.hotels as Hotels[]} />
+          </div>
+        </Suspense>
+      </section>
+    </div>
   );
 };
 

@@ -4,25 +4,31 @@ interface UnsplashImageProps {
   image?: string | null;
   alt: string;
   label?: string;
+  className?: string;
 }
 
-const UnsplashImage = ({ image, alt, label = "Photo" }: UnsplashImageProps) => {
+const UnsplashImage = ({
+  image,
+  alt,
+  label = "Photo",
+  className,
+}: UnsplashImageProps) => {
   const photo = readPhoto(image);
   if (!photo) {
     return null;
   }
 
   return (
-    <figure className="mb-4">
+    <figure className={className}>
       {/* Unsplash requires photos to be loaded from its own servers. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.src}
         alt={alt}
         loading="lazy"
-        className="rounded-md object-cover w-full aspect-video"
+        className="rounded-2xl bg-muted object-cover w-full aspect-video"
       />
-      <figcaption className="mt-1 text-xs text-gray-500">
+      <figcaption className="mt-2 text-xs text-muted-foreground">
         {label} by{" "}
         <a
           href={photo.profileUrl}
